@@ -1,0 +1,21 @@
+# python 3.12
+# The newest tested releases.
+coverage==7.17.5
+cuda-bindings==13.5.0
+cuda-core==1.2.2
+cuda-pathfinder==1.9.1
+cuda-python==13.5.0
+grpcio==1.85.3
+iniconfig==2.3.1
+ml-dtypes==0.5.4
+numpy==2.5.5
+packaging==26.4
+pluggy==1.7.0
+protobuf==6.33.6
+pygments==2.21.0
+pytest==9.2.0
+pytest-cov==7.1.0
+python-rapidjson==1.26
+tritonclient==2.75.0
+typing-extensions==4.16.0
+urllib3==2.8.0

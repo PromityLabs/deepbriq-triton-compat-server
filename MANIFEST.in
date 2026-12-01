@@ -1,0 +1,4 @@
+# The sdist carries the package, not the tests.
+prune tests
+# The documents of the project travel with the sdist.
+include NOTICE SECURITY.md FUTURE.md

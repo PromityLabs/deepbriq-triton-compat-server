@@ -1,0 +1,20 @@
+# python 3.12
+# The oldest tested releases, the lower bounds in pyproject.toml: tritonclient 2.69, grpcio 1.67 (the newest that
+# tritonclient 2.69 accepts), numpy 1.26 (the oldest with wheels for Python 3.12), cuda-python 13.2.
+# The same floor as deepbriq-inference-model.
+coverage==7.17.5
+cuda-bindings==13.2.0
+cuda-pathfinder==1.9.1
+cuda-python==13.2.0
+grpcio==1.67.1
+iniconfig==2.3.1
+numpy==1.26.4
+packaging==26.4
+pluggy==1.7.0
+protobuf==6.33.6
+pygments==2.21.0
+pytest==9.2.0
+pytest-cov==7.1.0
+python-rapidjson==1.26
+tritonclient==2.69.0
+urllib3==2.8.0

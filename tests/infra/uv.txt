@@ -1,0 +1,2 @@
+# The uv version that CI (ci.yml) and Jenkins (Jenkinsfile) install. Developers use their own uv.
+uv==0.13.9

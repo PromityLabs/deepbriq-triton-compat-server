@@ -1,0 +1,100 @@
+# The tests, for every pull request (also from forks: no secrets, a read-only token, GitHub-hosted runners only) and
+# every push to master. GitHub has no GPU, so the GPU tests skip themselves here; they run on a machine with a GPU
+# (CONTRIBUTING.md). A tag "v<version>" also publishes the wheel and sdist to PyPI when all jobs pass ("publish").
+# The job logic is in tests/infra/; this file only calls the scripts.
+name: ci
+on:
+  pull_request: {}
+  push:
+    branches: [master]
+    tags: ["v*"]
+permissions: {}
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  environments:
+    # WHAT THIS WORKFLOW TESTS: the files of tests/envs/. Add or remove a file there, not here.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: { contents: read }
+    outputs:
+      names: ${{ steps.list.outputs.names }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - id: list
+        working-directory: tests/envs
+        run: echo "names=$(python3 -c 'import json, sys; print(json.dumps(sys.argv[1:]))' $(basename -s .txt *.txt))" >> "$GITHUB_OUTPUT"
+
+  static:
+    # Static analysis, the wheel and sdist checks, and the known advisories of the newest environment.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - run: python -m pip install --quiet -r tests/infra/uv.txt
+      - run: tests/infra/check_static.sh
+      - run: tests/infra/check_wheel.sh tritonclient-latest
+      # An advisory in a dependency is shown in the log and never fails the workflow: it is not a fault of the change
+      # under test.
+      - run: tests/infra/check_dependencies.sh tritonclient-latest
+        continue-on-error: true
+      # The files that were checked are the files that "publish" uploads.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: build/wheel/dist/*
+
+  unit:
+    # The tests, one job per environment.
+    needs: environments
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions: { contents: read }
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: ${{ fromJSON(needs.environments.outputs.names) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - run: python -m pip install --quiet -r tests/infra/uv.txt
+      - run: tests/infra/run_tests.sh "$ENVIRONMENT"
+        env:
+          ENVIRONMENT: ${{ matrix.environment }}
+
+  publish:
+    # Upload the wheel and sdist to PyPI, only for a tag "v<version>". No token is stored: PyPI trusts this
+    # repository, this workflow file and the environment "pypi".
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [static, unit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: pypi
+    permissions: { contents: read, id-token: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      # The tag must name the version of the package (__version__), or the release would carry another version
+      # than the tag that people see.
+      - run: |
+          version="$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/deepbriq_triton_compat_server/__init__.py)"
+          if [[ "$TAG" != "v$version" ]]; then
+              echo "the tag is $TAG, but the package version is $version: tag the release v$version" >&2
+              exit 1
+          fi
+        env:
+          TAG: ${{ github.ref_name }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

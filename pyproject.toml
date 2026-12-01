@@ -1,0 +1,67 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "deepbriq-triton-compat-server"
+dynamic = ["version"]
+description = "Triton-compatible gRPC wrapper runtime"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Promity sp. z o. o." }]
+requires-python = ">=3.12"
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3 :: Only",
+    "Typing :: Typed",
+]
+# Lower bounds only: the oldest releases tested (tests/envs/tritonclient-2.69.txt). The newest tested are in
+# tests/envs/tritonclient-latest.txt.
+dependencies = [
+    "grpcio>=1.67",
+    "numpy>=1.26",
+    "protobuf>=6.33",
+    "tritonclient[grpc]>=2.69",
+]
+
+[project.optional-dependencies]
+# CUDA shared memory. The package imports cuda-python only when a CUDA region is used.
+cuda = ["cuda-python>=13.2"]
+
+[project.urls]
+Homepage = "https://github.com/PromityLabs/deepbriq-triton-compat-server"
+Repository = "https://github.com/PromityLabs/deepbriq-triton-compat-server"
+Issues = "https://github.com/PromityLabs/deepbriq-triton-compat-server/issues"
+
+[tool.setuptools.dynamic]
+version = { attr = "deepbriq_triton_compat_server.__version__" }
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+deepbriq_triton_compat_server = ["py.typed"]
+
+[tool.pytest.ini_options]
+addopts = "--cov=deepbriq_triton_compat_server -p no:warnings"
+testpaths = [
+    "tests",
+]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+# pycodestyle and pyflakes, and the security rules of bandit ("S").
+select = ["E", "F", "W", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests use assert on purpose, and name /dev/shm paths in fake shared-memory regions.
+"tests/**" = ["S101", "S108"]
